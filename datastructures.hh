@@ -111,28 +111,32 @@ public:
     Datastructures();
     ~Datastructures();
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(1)
+    // Short rationale for estimate: Unordered map keeps its size internally, 
+    // so no iteration is needed
     int stop_count();
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance:O(n)
+    // Short rationale for estimate: All n elements must be removed
     void clear_all();
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(n)
+    // Short rationale for estimate: Every stop is visited once and appended to the vector
     std::vector<StopID> all_stops();
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(1) on average, O(n) worst case
+    // Short rationale for estimate: Checks if the id already exists
+    // and inserts it into a hash. 
     bool add_stop(StopID id, Name const& name, Coord xy);
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(1) on average
+    // Short rationale for estimate: Finds the stop using its id and 
+    // accesses its name 
     Name get_stop_name(StopID);
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(1) on average
+    // Short rationale for estimate:Finds the stop using its id and 
+    // acesses its coordinates. Similar to the previous function
     Coord get_stop_coord(StopID id);
 
     // We recommend you implement the operations below only after implementing the ones above
@@ -242,9 +246,21 @@ public:
     std::vector<std::tuple<StopID, RouteID, Distance>> journey_shortest_distance(StopID fromstop, StopID tostop);
 
 private:
-    // Add stuff needed for your class implementation here
-    // Explain below your rationale for choosing the data structures you use in
-    // this class.
+    // I chose struct because it groups 
+    // all information about a single stop together
+    // and it easy to access and modify
+    struct Stop
+    {
+        Name name;
+        Coord xy;
+        RegionID region = NO_REGION;
+    };
+
+    // I use unordered_map because stops have unique IDs
+    // and most of the operations access stops using their IDs.
+    // Searching and inserting have an average time complexity
+    // of O(1). The stops do not need to be stored in any order.
+    std::unordered_map<StopID, Stop> stops_;
 
 };
 

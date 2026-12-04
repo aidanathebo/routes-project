@@ -40,39 +40,62 @@ Datastructures::~Datastructures()
 
 int Datastructures::stop_count()
 {
-    // replace with your implementation
-    throw NotImplemented();
+    return static_cast<int>(stops_.size());
 }
 
 void Datastructures::clear_all()
 {
-    // replace with your implementation
-    throw NotImplemented();
+    stops_.clear();
 }
 
 std::vector<StopID> Datastructures::all_stops()
 {
-    // replace with your implementation
-    throw NotImplemented();
+    std::vector<StopID> result;
+    result.reserve(stops_.size());
+
+    for (const auto& stop : stops_)
+    {
+        result.push_back(stop.first);
+    }
+
+    return result;
 }
 
-bool Datastructures::add_stop(StopID /*id*/, const Name& /*name*/, Coord /*xy*/)
+bool Datastructures::add_stop(StopID id, const Name& name, Coord xy)
 {
-    // replace with your implementation
-    throw NotImplemented();
+    if (stops_.find(id) != stops_.end())
+    {
+        return false;
+    }
+
+    stops_.emplace(id, Stop{name, xy});
+
+    return true;
 
 }
 
-Name Datastructures::get_stop_name(StopID /*id*/)
+Name Datastructures::get_stop_name(StopID id)
 {
-    // replace with your implementation
-    throw NotImplemented();
+    auto it = stops_.find(id);
+
+    if (it == stops_.end())
+    {
+        return NO_NAME;
+    }
+
+    return it->second.name;
 }
 
-Coord Datastructures::get_stop_coord(StopID /*id*/)
+Coord Datastructures::get_stop_coord(StopID id)
 {
-    // replace with your implementation
-    throw NotImplemented();
+    auto it = stops_.find(id);
+
+    if (it == stops_.end())
+    {
+        return NO_COORD;
+    }
+
+    return it->second.xy;
 }
 
 std::vector<StopID> Datastructures::stops_alphabetically()
