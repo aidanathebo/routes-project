@@ -45,6 +45,8 @@ int Datastructures::stop_count()
 
 void Datastructures::clear_all()
 {
+    stops_by_name_.clear();
+    stops_by_coord_.clear();
     stops_.clear();
 }
 
@@ -69,7 +71,8 @@ bool Datastructures::add_stop(StopID id, const Name& name, Coord xy)
     }
 
     stops_.emplace(id, Stop{name, xy});
-
+    stops_by_name_.insert({name, id});
+    stops_by_coord_.insert({xy, id});
     return true;
 
 }
@@ -100,32 +103,74 @@ Coord Datastructures::get_stop_coord(StopID id)
 
 std::vector<StopID> Datastructures::stops_alphabetically()
 {
-    // replace with your implementation
-    throw NotImplemented();
+    std::vector<StopID> result;
+    result.reserve( stops_.size());
+
+    for (const auto& stop: stops_by_name_)
+    {
+        result.push_back(stop.second);
+    }
+
+    return result;
 }
 
 std::vector<StopID> Datastructures::stops_coord_order()
 {
-    // replace with your implementation
-    throw NotImplemented();
+    std::vector<StopID> result;
+    result.reserve(stops_.size());
+    for (const auto& stop : stops_by_coord_)
+    {
+        result.push_back(stop.second);
+    }
+
+    return result;
 }
 
-std::vector<StopID> Datastructures::find_stops(Name const& /*name*/)
+std::vector<StopID> Datastructures::find_stops(Name const& name)
 {
-    // replace with your implementation
-    throw NotImplemented();
+    std::vector<StopID> result;
+
+    auto it =stops_by_name_.lower_bound (
+        {name, std::numeric_limits<StopID>::min()}
+    );
+
+    while (it != stops_by_name_.end() && it->first == name)
+    {
+
+        result.push_back(it->second);
+        ++it;
+    }
+
+
+    return result;
 }
 
-bool Datastructures::change_stop_name(StopID /*id*/, const Name& /*newname*/)
+bool Datastructures::change_stop_name(StopID id, const Name& newname)
 {
-    // replace with your implementation
-    throw NotImplemented();
+    auto it = stops_.find(id);
+    if (it == stops_.end())
+    {
+        return false;
+    }
+
+    stops_by_name_.erase({it->second.name, id});
+    it->second.name  = newname;
+    stops_by_name_.insert({newname, id});
+    return true;
 }
 
-bool Datastructures::change_stop_coord(StopID /*id*/, Coord /*newcoord*/)
+bool Datastructures::change_stop_coord(StopID id, Coord newcoord)
 {
-    // replace with your implementation
-    throw NotImplemented();
+    auto it = stops_.find(id);
+    if (it == stops_.end())
+    {
+        return false;
+    }
+
+    stops_by_coord_.erase({it->second.xy, id});
+    it->second.xy = newcoord;
+    stops_by_coord_.insert({newcoord, id});
+    return true;
 }
 
 bool Datastructures::add_region(RegionID /*id*/, const Name& /*name*/)

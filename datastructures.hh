@@ -17,6 +17,7 @@
 #include <unordered_set>
 #include <map>
 #include <cstddef>
+#include <set>
 
 // Types for IDs
 using StopID = long int;
@@ -118,15 +119,16 @@ public:
 
     // Estimate of performance:O(n)
     // Short rationale for estimate: All n elements must be removed
+    // from the unordered map and the two sets
     void clear_all();
 
     // Estimate of performance: O(n)
     // Short rationale for estimate: Every stop is visited once and appended to the vector
     std::vector<StopID> all_stops();
 
-    // Estimate of performance: O(1) on average, O(n) worst case
+    // Estimate of performance: O(Log n) on average, O(n) worst case
     // Short rationale for estimate: Checks if the id already exists
-    // and inserts it into a hash. 
+    // and inserts it into a hash. Inserting into sets takes O(Log n)
     bool add_stop(StopID id, Name const& name, Coord xy);
 
     // Estimate of performance: O(1) on average
@@ -141,24 +143,33 @@ public:
 
     // We recommend you implement the operations below only after implementing the ones above
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(n)
+    // Short rationale for estimate: All stops are already stored
+    // alphabetically in the set. The function visits every stop once and
+    // appends it to the result vector
     std::vector<StopID> stops_alphabetically();
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(n)
+    // Short rationale for estimate: All stops are already stored
+    // in coordinate order in the set. The function visits every stop once and
+    // appends it to the result vector. Similar to the previous function
     std::vector<StopID> stops_coord_order();
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(Log n+k), where k is the number of stops with the needed name
+    // Short rationale for estimate: The first stop with the needed name is found using lower_bound in O(Log n)
+    // and then k stops are visited 
     std::vector<StopID> find_stops(Name const& name);
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(Log n)
+    // Short rationale for estimate: Finding the stop in unordered map
+    // takes O(1) and then removing the old name and id takes O(Log n) and 
+    // insering the new name and id takes O(log n) 
     bool change_stop_name(StopID id, Name const& newname);
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(Log n)
+    // Short rationale for estimate: Finding the stop in unordered map
+    // takes O(1) and then removing the old coordinate and id takes O(Log n) and 
+    // insering the new coordinate and id takes O(log n) 
     bool change_stop_coord(StopID id, Coord newcoord);
 
     // We recommend you implement the operations below only after implementing the ones above
@@ -256,11 +267,60 @@ private:
         RegionID region = NO_REGION;
     };
 
+    
+
+
+
+struct CoordOrder
+{
+    static unsigned long long squared_distance(Coord c)
+    {
+        long long x = c.x;
+        long long y = c.y;
+
+        return static_cast<unsigned long long>(x * x)
+            + static_cast<unsigned long long>(y * y);
+        }
+
+    bool operator()(const std::pair<Coord, StopID>& a,
+                    const std::pair<Coord, StopID>& b) const
+    {
+        auto d1 = squared_distance(a.first);
+        auto d2 = squared_distance(b.first);
+
+        if (d1 != d2)
+        {
+            return d1 < d2;
+        }
+
+        if (a.first.y != b.first.y)
+        {
+            return a.first.y < b.first.y;
+        }
+
+        return a.second < b.second;
+    }
+ };
+
+
+
     // I use unordered_map because stops have unique IDs
     // and most of the operations access stops using their IDs.
     // Searching and inserting have an average time complexity
     // of O(1). The stops do not need to be stored in any order.
     std::unordered_map<StopID, Stop> stops_;
+
+    // I use a set to keeps stops stored in alphabetical 
+    // order. Pairs allow stops to have the same name because 
+    // each stop has a unique ID. All stops can be returned 
+    // in O(n) time. Insertions and removal take O(Log n) time. 
+    std::set<std::pair<Name, StopID>> stops_by_name_;
+
+    // I use a set to keeps stops stored in order by coordinates. 
+    // Pairs allow stops to have the same coordinates because 
+    // each stop has a unique ID. All stops can be returned 
+    // in O(n) time. Insertions and removal take O(Log n) time.
+    std::set<std::pair<Coord, StopID>, CoordOrder> stops_by_coord_;
 
 };
 
