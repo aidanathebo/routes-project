@@ -48,6 +48,7 @@ void Datastructures::clear_all()
     stops_by_name_.clear();
     stops_by_coord_.clear();
     stops_.clear();
+    regions_.clear();
 }
 
 std::vector<StopID> Datastructures::all_stops()
@@ -131,7 +132,7 @@ std::vector<StopID> Datastructures::find_stops(Name const& name)
     std::vector<StopID> result;
 
     auto it =stops_by_name_.lower_bound (
-        {name, std::numeric_limits<StopID>::min()}
+        {name, std::numeric_limits<StopID>::min()} 
     );
 
     while (it != stops_by_name_.end() && it->first == name)
@@ -153,8 +154,8 @@ bool Datastructures::change_stop_name(StopID id, const Name& newname)
         return false;
     }
 
-    stops_by_name_.erase({it->second.name, id});
-    it->second.name  = newname;
+    stops_by_name_.erase({it->second.name, id}); 
+    it->second.name  = newname;  
     stops_by_name_.insert({newname, id});
     return true;
 }
@@ -173,40 +174,105 @@ bool Datastructures::change_stop_coord(StopID id, Coord newcoord)
     return true;
 }
 
-bool Datastructures::add_region(RegionID /*id*/, const Name& /*name*/)
+bool Datastructures::add_region(RegionID id, const Name& name)
 {
-    // replace with your implementation
-    throw NotImplemented();
+    if (regions_.find(id) !=  regions_.end())   
+    {
+        return false;
+    } 
+
+    regions_.emplace(id, Region{name,  NO_REGION, {}, {} });
+    return true; 
 }
 
-Name Datastructures::get_region_name(RegionID /*id*/)
+Name Datastructures::get_region_name(RegionID id)
 {
-    // replace with your implementation
-    throw NotImplemented();
+
+
+    auto it = regions_.find(id);
+    if (it == regions_.end())
+    {
+        return NO_NAME;
+    }
+
+    return it->second.name;
 }
 
 std::vector<RegionID> Datastructures::all_regions()
 {
-    // replace with your implementation
-    throw NotImplemented();
+    std::vector<RegionID> result;
+    result.reserve(regions_.size());
+
+    for (const auto& region : regions_ )
+    {
+        result.push_back(region.first);
+    }
+    return result;
 }
 
-bool Datastructures::add_stop_to_region(StopID /*id*/, RegionID /*parentid*/)
+bool Datastructures::add_stop_to_region(StopID id, RegionID parentid)
 {
-    // replace with your implementation
-    throw NotImplemented();
+    auto stop_it =stops_.find(id);
+    auto region_it = regions_.find(parentid);
+    if (stop_it == stops_.end() ||
+        region_it == regions_.end())
+    {
+        return false;
+    }
+
+
+    if (stop_it->second.region != NO_REGION)
+    {
+        return false;
+    }
+
+    stop_it->second.region =parentid;
+    region_it->second.stops.insert(id);
+    return true;
+
 }
 
-bool Datastructures::add_subregion_to_region(RegionID /*id*/, RegionID /*parentid*/)
+bool Datastructures::add_subregion_to_region(RegionID id, RegionID parentid)
 {
-    // replace with your implementation
-    throw NotImplemented();
+    auto child_it = regions_.find(id);
+    auto parent_it = regions_.find(parentid);
+    if (child_it == regions_.end() ||   
+        parent_it == regions_.end())    
+    {
+        return false;  
+    }
+
+
+    if (child_it->second.parent != NO_REGION)
+    {
+        return false;
+    }
+
+    child_it->second.parent =parentid;
+    parent_it->second.subregions.push_back(id);
+    return true;
+
 }
 
-std::vector<RegionID> Datastructures::stop_regions(StopID /*id*/)
+std::vector<RegionID> Datastructures::stop_regions(StopID id)
 {
-    // replace with your implementation
-    throw NotImplemented();
+    auto stop_it = stops_.find(id);
+    if (stop_it == stops_.end())
+    {
+        return  {NO_REGION};
+    }
+
+
+    std::vector<RegionID> result;
+    RegionID current = stop_it->second.region;
+
+    while (current != NO_REGION)
+    {
+        result.push_back(current);
+        current =  regions_.at(current).parent;
+    }
+    return result;
+
 }
 
 std::vector<StopID> Datastructures::stops_closest_to(StopID /*id*/)

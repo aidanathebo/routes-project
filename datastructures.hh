@@ -117,9 +117,9 @@ public:
     // so no iteration is needed
     int stop_count();
 
-    // Estimate of performance:O(n)
+    // Estimate of performance:O(n+r)
     // Short rationale for estimate: All n elements must be removed
-    // from the unordered map and the two sets
+    // from the unordered map and the two sets, and every region also has to be removed
     void clear_all();
 
     // Estimate of performance: O(n)
@@ -174,31 +174,37 @@ public:
 
     // We recommend you implement the operations below only after implementing the ones above
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(1) 
+    // Short rationale for estimate: Checks if the id already exists
+    // and inserts it into unordered map. 
     bool add_region(RegionID id, Name const& name);
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(1)
+    // Short rationale for estimate: Finds the region using its id and 
+    // accesses its name 
     Name get_region_name(RegionID id);
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(r), r is the number of regions
+    // Short rationale for estimate: Every region is visited once and appended to the vector
     std::vector<RegionID> all_regions();
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(1)
+    // Short rationale for estimate: Finding stops and regions in unordered maps takes O(1),
+    // assigning parent ID and appending a subregion into vector also takes O(1)
     bool add_stop_to_region(StopID id, RegionID parentid);
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(1)
+    // Short rationale for estimate: Finding the regions in unordered maps takes O(1),
+    // updating parent ID and inserting the stop ID into unordered set also takes O(1)
     bool add_subregion_to_region(RegionID id, RegionID parentid);
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(1 + x),  x
+    // is the number of regions to which a stop belongs
+    // Short rationale for estimate: Finding the stop takes O(1) 
+    // and visiting each of its regions takes O(x)
     std::vector<RegionID> stop_regions(StopID id);
 
-    // Estimate of performance:
+    // Estimate of performance: 
     // Short rationale for estimate:
     std::vector<StopID> stops_closest_to(StopID id);
 
@@ -321,6 +327,26 @@ struct CoordOrder
     // each stop has a unique ID. All stops can be returned 
     // in O(n) time. Insertions and removal take O(Log n) time.
     std::set<std::pair<Coord, StopID>, CoordOrder> stops_by_coord_;
+
+
+    
+
+
+    // I use struct to store all the information about regions
+    struct Region
+        {
+            Name name;
+            RegionID parent = NO_REGION;
+            std::unordered_set<StopID> stops;
+            std::vector<RegionID> subregions;
+};
+
+// I use unordered_map because regions have unique IDs
+    // and most of the operations access stops using their IDs.
+    // Searching and inserting have an average time complexity
+    // of O(1). The stops do not need to be stored in any order.
+std::unordered_map<RegionID, Region> regions_;
+    
 
 };
 
