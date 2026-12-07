@@ -117,10 +117,10 @@ public:
     // so no iteration is needed
     int stop_count();
 
-    // Estimate of performance:O(n+r+q)
+    // Estimate of performance:O(n+r+q+t)
     // Short rationale for estimate: All n stops must be removed
     // from the unordered map and the two sets, and every region also has to be removed, 
-    // every route q also has to be removed
+    // every route q also has to be removed and all the route entries must be removed
     void clear_all();
 
     // Estimate of performance: O(n)
@@ -191,12 +191,12 @@ public:
 
     // Estimate of performance: O(1)
     // Short rationale for estimate: Finding stops and regions in unordered maps takes O(1),
-    // assigning parent ID and appending a subregion into vector also takes O(1)
+    // updating parent ID and inserting the stop ID into unordered set also takes O(1)
     bool add_stop_to_region(StopID id, RegionID parentid);
 
     // Estimate of performance: O(1)
     // Short rationale for estimate: Finding the regions in unordered maps takes O(1),
-    // updating parent ID and inserting the stop ID into unordered set also takes O(1)
+    // assigning parent ID and appending a subregion into vector also takes O(1)
     bool add_subregion_to_region(RegionID id, RegionID parentid);
 
     // Estimate of performance: O(1 + h),  h
@@ -212,8 +212,8 @@ public:
 
     // Estimate of performance: O(Log n + q + t)
     // Short rationale for estimate: Finding the stop and removing it from unordered map 
-    // takes O(1). Removing it from the two sorted sets takes O(Log n) and checking all routes
-    // and all the stops within routes takes O(q + t)
+    // takes O(1). Removing it from the two sorted sets takes O(Log n) and cupdating all routes 
+    // and rebuilding adjacency list takes O(q + t)
     bool remove_stop(StopID id);
 
     // Estimate of performance: O(s+k), s is the number of regions in the subtree 
@@ -228,47 +228,64 @@ public:
     // second stop's regions until I find the first common region
     RegionID stops_common_region(StopID id1, StopID id2);
 
-    // Estimate of performance: O(n) 
+    // Estimate of performance: O(m) 
     // Short rationale for estimate: Checking the route id takes O(1) and checking each of the 
-    // stops takes O(n). 
+    // stops takes in the route O(m) and inserts them into the adjacency list. 
     bool add_route(RouteID id, std::vector<StopID> stops);
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(q), where q is the number of routes
+    // Short rationale for estimate: Visits each route once 
+    // and appends each route ID to the result vector
     std::vector<RouteID> all_routes();
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(l + 1) where l is the number of stops in the route
+    // Short rationale for estimate: Finding the route takes O(1). 
+    // Iterating throught the route and removing its outgoing 
+    // connections from the adjacency list with routeID takes O(l)
     bool remove_route(RouteID id);
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(d + 1), where d is the 
+    // number of outgoing connections from the stop
+    // Short rationale for estimate: Finding stop and adjacencies takes O(1), 
+    // and copying d outgoing connections takes O(d)
     std::vector<std::pair<RouteID, StopID>> routes_from(StopID stopid);
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(l + 1) where l is the number of stops in the route
+    // Short rationale for estimate: Finding the route takes O(1) and 
+    // copying the stored vector takes O(l)
     std::vector<StopID> route_stops(RouteID id);
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(q + t), where q is the number of routes
+    // and t is the total number of stops  across all routes
+    // Short rationale for estimate: clears all routes and their
+    // outgoing connections.
     void clear_routes();
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(V+E) for BFS,
+    // where V (vertices) is the number of distinct stops discovered
+    // during the BFS and E (edges) is the number of directed connections
+    // between consecutive stops examined during the BFS.
+    // Short rationale for estimate: BFS discovers each stop at most one time
+    // and checks its outgoing connections. Hash table lookups take O(1) and 
+    // path reconstruction and distance calculating take at most O(V) 
     std::vector<std::tuple<StopID, RouteID, Distance>> journey_any(StopID fromstop, StopID tostop);
 
 //    // Non-compulsory operations
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(V+E) for BFS
+    // Short rationale for estimate: Reuses journey_any which uses BFS 
     std::vector<std::tuple<StopID, RouteID, Distance>> journey_least_stops(StopID fromstop, StopID tostop);
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(V+E) 
+    // Short rationale for estimate: Recursive DFS visits each stop
+    // and examines each outgoing edge at most once. Lookup in unordered sets
+    // takes O(1). Insertion and removal take O(1)
     std::vector<std::tuple<StopID, RouteID, Distance>> journey_with_cycle(StopID fromstop);
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O((V+E)log(1 + E))
+    // Short rationale for estimate: Dijkstra examines each outgoing
+    // edge at most once. Inserting an entry into the priority queue takes O(log(1 + E)). 
+    // Hash table lookups take O(1) on average. Reconstructing path takes O(V).
     std::vector<std::tuple<StopID, RouteID, Distance>> journey_shortest_distance(StopID fromstop, StopID tostop);
 
 private:
@@ -346,12 +363,14 @@ struct CoordOrder
         {
             Name name;
             RegionID parent = NO_REGION;
+            // insertion, removal and membership lookup O(1) 
             std::unordered_set<StopID> stops;
+            // O(1) insertion and O(k) sequential traversal
             std::vector<RegionID> subregions;
 };
 
 // I use unordered_map because regions have unique IDs
-// and most of the operations access stops using their IDs.
+// and most of the operations access regions using their IDs.
 // Searching and inserting have an average time complexity
 // of O(1). The stops do not need to be stored in any order.
 std::unordered_map<RegionID, Region> regions_;
@@ -374,6 +393,33 @@ distance_squared(Coord a, Coord b)
     return {sum<x_squared, sum};
 
 }
+
+
+// I used an adjacency list to represent the directed transport graph
+// Outer unordered map provides O(1) avg lookup by stop ID nd
+// the inner unordered multimap supports many outgoing edges with
+// the same route ID, since we need to allow for a route to revisit a stop
+// Unordered multimap was chosen because it has avg O(1+k) removal
+// by route id where k is the number of matching edges
+std::unordered_map<StopID, std::unordered_multimap<RouteID, StopID>> outgoing_;
+
+
+// helper function that adds the directed connections of a route to
+// the adjacency list in O(s) avg amortized time. s is the number of 
+// stops in the route
+void index_route(RouteID const& id, std::vector<StopID> const& stops);
+
+
+// helper function for journey_any()
+static Distance segment_distance(Coord a, Coord b);
+
+bool find_cycle(
+    StopID current,
+    Distance distance,
+    std::unordered_set<StopID>& visited,
+    std::unordered_set<StopID>& active,
+    std::vector<std::tuple<StopID, RouteID, Distance>>& path
+);
 
 };
 
