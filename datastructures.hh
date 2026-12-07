@@ -117,9 +117,10 @@ public:
     // so no iteration is needed
     int stop_count();
 
-    // Estimate of performance:O(n+r)
-    // Short rationale for estimate: All n elements must be removed
-    // from the unordered map and the two sets, and every region also has to be removed
+    // Estimate of performance:O(n+r+q)
+    // Short rationale for estimate: All n stops must be removed
+    // from the unordered map and the two sets, and every region also has to be removed, 
+    // every route q also has to be removed
     void clear_all();
 
     // Estimate of performance: O(n)
@@ -198,30 +199,38 @@ public:
     // updating parent ID and inserting the stop ID into unordered set also takes O(1)
     bool add_subregion_to_region(RegionID id, RegionID parentid);
 
-    // Estimate of performance: O(1 + x),  x
+    // Estimate of performance: O(1 + h),  h
     // is the number of regions to which a stop belongs
     // Short rationale for estimate: Finding the stop takes O(1) 
-    // and visiting each of its regions takes O(x)
+    // and visiting each of its regions takes O(h)
     std::vector<RegionID> stop_regions(StopID id);
 
-    // Estimate of performance: 
-    // Short rationale for estimate:
+    // Estimate of performance: O(n)
+    // Short rationale for estimate: Every stop is visited once. Calculating distance 
+    // takes constant time and sorting 6 elements takes constant time. 
     std::vector<StopID> stops_closest_to(StopID id);
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(Log n + q + t)
+    // Short rationale for estimate: Finding the stop and removing it from unordered map 
+    // takes O(1). Removing it from the two sorted sets takes O(Log n) and checking all routes
+    // and all the stops within routes takes O(q + t)
     bool remove_stop(StopID id);
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(s+k), s is the number of regions in the subtree 
+    // and k is the number of stops in these regions
+    // Short rationale for estimate: DFS visits each of the regions once and each stop within
+    // these regions also once. 
     std::pair<Coord, Coord> region_bounding_box(RegionID id);
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(1+h1+h2)
+    // Short rationale for estimate: I use stop_regions to find all the regions that both stops 
+    // belong to. Then, I store the regions of the first stop in unordered set and check the 
+    // second stop's regions until I find the first common region
     RegionID stops_common_region(StopID id1, StopID id2);
 
-    // Estimate of performance:
-    // Short rationale for estimate:
+    // Estimate of performance: O(n) 
+    // Short rationale for estimate: Checking the route id takes O(1) and checking each of the 
+    // stops takes O(n). 
     bool add_route(RouteID id, std::vector<StopID> stops);
 
     // Estimate of performance:
@@ -342,11 +351,29 @@ struct CoordOrder
 };
 
 // I use unordered_map because regions have unique IDs
-    // and most of the operations access stops using their IDs.
-    // Searching and inserting have an average time complexity
-    // of O(1). The stops do not need to be stored in any order.
+// and most of the operations access stops using their IDs.
+// Searching and inserting have an average time complexity
+// of O(1). The stops do not need to be stored in any order.
 std::unordered_map<RegionID, Region> regions_;
     
+// I use unordered map to store routes because each route 
+// can be accessed with its unique id. I use vector for routes because the order of  the stops 
+// must be preserved. 
+std::unordered_map<RouteID, std::vector<StopID>> routes_;
+
+static std::pair<bool, unsigned long long>
+distance_squared(Coord a, Coord b)
+{
+    long long dx  = static_cast<long long>(a.x) - b.x;
+    long long dy = static_cast<long long >(a.y) -  b.y;
+    unsigned long long x = dx < 0 ? -dx : dx;
+    unsigned long long y =dy < 0 ? -dy : dy;
+    unsigned long long x_squared = x*x;
+    unsigned long long y_squared = y*y;
+    unsigned long long sum = x_squared+ y_squared;
+    return {sum<x_squared, sum};
+
+}
 
 };
 
